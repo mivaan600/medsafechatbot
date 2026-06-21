@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MedSafe – Adverse Event Reporter</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0a;color:#fff;height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center}
+#root{width:100%;max-width:420px;height:100vh;max-height:780px;position:relative;overflow:hidden;background:#111;border-radius:0;box-shadow:0 0 60px rgba(0,0,0,0.8)}
+@media(min-width:500px){#root{border-radius:24px;height:92vh}}
+
+/* ── SCREENS ── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.active{display:flex}
+
+/* ── SIGN IN ── */
+#screen-signin{background:linear-gradient(160deg,#0d1f18 0%,#0a0a0a 60%);justify-content:center;align-items:center;padding:32px 28px}
+.signin-logo{width:64px;height:64px;background:#1D9E75;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px}
+.signin-title{font-size:26px;font-weight:700;text-align:center;margin-bottom:6px}
+.signin-sub{font-size:14px;color:#888;text-align:center;margin-bottom:36px;line-height:1.5}
+.signin-form{width:100%;display:flex;flex-direction:column;gap:14px}
+.input-group{display:flex;flex-direction:column;gap:6px}
+.input-group label{font-size:12px;color:#aaa;font-weight:500;letter-spacing:0.04em;text-transform:uppercase}
+.input-group input{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:13px 16px;font-size:15px;color:#fff;font-family:inherit;outline:none;transition:border-color 0.2s}
+.input-group input:focus{border-color:#1D9E75}
+.input-group input::placeholder{color:#555}
+.btn-primary{background:#1D9E75;color:#fff;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.15s;margin-top:4px}
+.btn-primary:hover{background:#0F6E56}
+.btn-primary:active{transform:scale(0.98)}
+.signin-divider{display:flex;align-items:center;gap:12px;margin:4px 0}
+.signin-divider span{color:#333;font-size:13px}
+.signin-divider::before,.signin-divider::after{content:'';flex:1;height:1px;background:#222}
+.btn-secondary{background:#1a1a1a;color:#ccc;border:1px solid #2a2a2a;border-radius:12px;padding:13px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center}
+.btn-secondary:hover{border-color:#444;color:#fff}
+.signin-footer{font-size:12px;color:#555;text-align:center;margin-top:16px}
+.err-msg{background:#2a1111;border:1px solid #5a2020;color:#f87171;border-radius:10px;padding:10px 14px;font-size:13px;display:none}
+.err-msg.show{display:block}
+
+/* ── SIDEBAR ── */
+#screen-home{background:#111;flex-direction:row}
+#sidebar{width:260px;background:#0d0d0d;display:flex;flex-direction:column;border-right:1px solid #1e1e1e;transition:transform 0.25s;flex-shrink:0}
+#sidebar.hidden{transform:translateX(-100%);position:absolute;z-index:20;height:100%;box-shadow:4px 0 20px rgba(0,0,0,0.6)}
+.sidebar-header{padding:20px 16px 12px;border-bottom:1px solid #1e1e1e}
+.sidebar-brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.sidebar-brand .logo{width:32px;height:32px;background:#1D9E75;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sidebar-brand .brand-name{font-size:15px;font-weight:600;color:#fff}
+.btn-new-chat{display:flex;align-items:center;gap:8px;background:#1a2e24;border:1px solid #1D9E75;color:#1D9E75;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;width:100%;transition:all 0.15s}
+.btn-new-chat:hover{background:#1D9E75;color:#fff}
+.sidebar-section-label{font-size:11px;color:#555;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;padding:16px 16px 6px}
+.conv-list{flex:1;overflow-y:auto;padding:0 8px 16px}
+.conv-list::-webkit-scrollbar{width:3px}
+.conv-list::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px}
+.conv-item{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:10px;cursor:pointer;transition:background 0.15s;margin-bottom:2px}
+.conv-item:hover{background:#1a1a1a}
+.conv-item.active-conv{background:#1a2e24}
+.conv-item .conv-icon{width:30px;height:30px;border-radius:8px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.conv-item.active-conv .conv-icon{background:#1D9E7522}
+.conv-item .conv-info{flex:1;min-width:0}
+.conv-item .conv-title{font-size:13px;color:#ddd;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-item.active-conv .conv-title{color:#4ade80}
+.conv-item .conv-date{font-size:11px;color:#555;margin-top:2px}
+.conv-item .conv-del{opacity:0;color:#555;font-size:16px;cursor:pointer;flex-shrink:0;padding:2px;transition:opacity 0.15s}
+.conv-item:hover .conv-del{opacity:1}
+.conv-item .conv-del:hover{color:#f87171}
+.sidebar-footer{padding:12px 16px;border-top:1px solid #1e1e1e}
+.user-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background 0.15s}
+.user-row:hover{background:#1a1a1a}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:#1D9E75;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff;flex-shrink:0}
+.user-info .user-name{font-size:13px;font-weight:500;color:#ddd}
+.user-info .user-plan{font-size:11px;color:#555}
+.user-row .signout-icon{margin-left:auto;color:#555;font-size:18px}
+.user-row:hover .signout-icon{color:#f87171}
+
+/* ── MAIN CHAT AREA ── */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#topbar{padding:10px 14px;background:#111;border-bottom:1px solid #1e1e1e;display:flex;align-items:center;gap:10px;flex-shrink:0}
+#btn-menu{background:none;border:none;color:#888;font-size:20px;cursor:pointer;padding:4px;border-radius:6px}
+#btn-menu:hover{color:#fff;background:#1a1a1a}
+.topbar-title{font-size:14px;font-weight:500;color:#ddd;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang-toggle{display:flex;gap:4px}
+.lang-btn{font-size:11px;padding:4px 9px;border-radius:8px;border:1px solid #2a2a2a;cursor:pointer;color:#888;background:#1a1a1a;transition:all 0.15s;font-family:inherit}
+.lang-btn.active{background:#1D9E75;color:#fff;border-color:#1D9E75}
+
+/* ── EMPTY STATE ── */
+#empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+#empty-state .es-icon{width:60px;height:60px;background:#1a1a1a;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px}
+#empty-state h3{font-size:17px;font-weight:600;color:#ddd;margin-bottom:8px}
+#empty-state p{font-size:13px;color:#555;line-height:1.6;margin-bottom:24px}
+#empty-state .btn-start{background:#1D9E75;color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+
+/* ── CHAT ── */
+#chat-area{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:8px;background:#111}
+#chat-area::-webkit-scrollbar{width:3px}
+#chat-area::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px}
+.msg{max-width:84%;display:flex;flex-direction:column}
+.msg.bot{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.bubble{padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.55}
+.bot .bubble{background:#1a1a1a;color:#e0e0e0;border:1px solid #252525;border-bottom-left-radius:4px}
+.user .bubble{background:#1D9E75;color:#fff;border-bottom-right-radius:4px}
+.meta{font-size:11px;color:#444;margin-top:3px}
+.bot .meta{margin-left:2px}
+.user .meta{text-align:right;margin-right:2px}
+.options{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.opt-btn{background:#1a1a1a;border:1.5px solid #1D9E75;color:#4ade80;padding:7px 13px;border-radius:20px;font-size:13px;cursor:pointer;transition:all 0.15s;font-family:inherit}
+.opt-btn:hover{background:#1a2e24}
+.opt-btn.selected{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.opt-btn.disabled{opacity:0.35;cursor:default;pointer-events:none}
+.opt-btn.restart-btn{border-color:#444;color:#aaa}
+.opt-btn.restart-btn:hover{background:#222;color:#fff}
+.severity-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;width:210px}
+.sev-btn{padding:8px 10px;border-radius:10px;border:1.5px solid;font-size:13px;cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s}
+.sev-mild{border-color:#3B6D11;color:#86efac;background:#0d1f0d}
+.sev-moderate{border-color:#854F0B;color:#fcd34d;background:#1f130d}
+.sev-severe{border-color:#A32D2D;color:#f87171;background:#1f0d0d}
+.sev-unsure{border-color:#444;color:#aaa;background:#1a1a1a}
+.typing{display:flex;align-items:center;gap:4px;padding:10px 13px;background:#1a1a1a;border:1px solid #252525;border-radius:16px;border-bottom-left-radius:4px;width:fit-content}
+.dot{width:6px;height:6px;border-radius:50%;background:#555;animation:bounce 1.2s infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+#input-area{padding:10px 12px;background:#111;border-top:1px solid #1e1e1e;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+#text-input{flex:1;border:1px solid #2a2a2a;border-radius:20px;padding:9px 14px;font-size:14px;font-family:inherit;background:#1a1a1a;color:#fff;resize:none;outline:none;max-height:90px;min-height:38px;line-height:1.4;transition:border-color 0.2s}
+#text-input:focus{border-color:#1D9E75}
+#text-input::placeholder{color:#444}
+#text-input:disabled{opacity:0.4}
+#send-btn{width:38px;height:38px;border-radius:50%;background:#1D9E75;border:none;color:#fff;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s}
+#send-btn:hover{background:#0F6E56}
+#send-btn:disabled{background:#2a2a2a;cursor:default}
+.report-card{background:#0d1f18;border:1px solid #1D9E7555;border-radius:12px;padding:12px;margin-top:4px;font-size:13px}
+.rc-title{font-weight:600;color:#4ade80;margin-bottom:8px;font-size:14px}
+.rc-row{display:flex;gap:6px;margin-bottom:4px}
+.rc-label{color:#1D9E75;font-weight:500;min-width:82px;flex-shrink:0}
+.rc-value{color:#ccc}
+.ref-badge{display:inline-block;background:#1D9E75;color:#fff;padding:3px 10px;border-radius:10px;font-size:12px;margin-top:8px;font-weight:500}
+.helpline-note{margin-top:8px;font-size:12px;color:#555}
+
+/* overlay for mobile sidebar */
+#sidebar-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.6);z-index:15}
+#sidebar-overlay.show{display:block}
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- SIGN IN SCREEN -->
+  <div class="screen active" id="screen-signin">
+    <div class="signin-logo">💊</div>
+    <div class="signin-title">MedSafe</div>
+    <div class="signin-sub">Report medicine side effects safely.<br>Your health matters.</div>
+    <div class="signin-form">
+      <div class="err-msg" id="err-msg">Incorrect name or password. Please try again.</div>
+      <div class="input-group">
+        <label>Your Name</label>
+        <input type="text" id="si-name" placeholder="Enter your name" autocomplete="off">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="si-pass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="signin-divider"><span>or</span></div>
+      <button class="btn-secondary" onclick="doGuest()">Continue as Guest</button>
+      <div class="signin-footer">Default password: <strong>medsafe123</strong> &nbsp;·&nbsp; Your data stays on this device</div>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen" id="screen-home">
+    <!-- Sidebar -->
+    <div id="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="logo">💊</div>
+          <span class="brand-name">MedSafe</span>
+        </div>
+        <button class="btn-new-chat" onclick="newChat()">
+          <i class="ti ti-plus" aria-hidden="true"></i> New Report
+        </button>
+      </div>
+      <div class="sidebar-section-label">Recents</div>
+      <div class="conv-list" id="conv-list"></div>
+      <div class="sidebar-footer">
+        <div class="user-row" onclick="doSignOut()">
+          <div class="user-avatar" id="user-avatar">M</div>
+          <div class="user-info">
+            <div class="user-name" id="user-name-label">User</div>
+            <div class="user-plan">Free · MedSafe</div>
+          </div>
+          <i class="ti ti-logout signout-icon" aria-hidden="true" title="Sign out"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div id="main">
+      <div id="topbar">
+        <button id="btn-menu" onclick="toggleSidebar()" aria-label="Menu"><i class="ti ti-menu-2"></i></button>
+        <span class="topbar-title" id="topbar-title">MedSafe Assistant</span>
+        <div class="lang-toggle">
+          <button class="lang-btn active" onclick="setLang('en',this)">EN</button>
+          <button class="lang-btn" onclick="setLang('hi',this)">हि</button>
+          <button class="lang-btn" onclick="setLang('mr',this)">म</button>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="empty-state">
+        <div class="es-icon">💬</div>
+        <h3>Start a new report</h3>
+        <p>Report any medicine side effects you are experiencing. It's quick, private, and helps others stay safe.</p>
+        <button class="btn-start" onclick="newChat()">+ Start New Report</button>
+      </div>
+
+      <!-- Chat UI (hidden until active) -->
+      <div id="chat-area" style="display:none"></div>
+      <div id="input-area" style="display:none">
+        <textarea id="text-input" placeholder="Type your answer..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)" disabled></textarea>
+        <button id="send-btn" onclick="handleTextSend()" disabled><i class="ti ti-send" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── TRANSLATIONS ──
+const T = {
+  en:{
+    welcome:"👋 Hello *{name}*! I am your MedSafe Assistant.\n\nI help you report side effects of medicines safely.\n\nYour information is private and confidential. 🔒",
+    askMedicine:"What is the name of the medicine you took?",
+    askSideEffect:"What side effect or problem did you notice? Please describe.",
+    askWhen:"When did this problem start?",
+    whenOpts:["Today","Yesterday","2–3 days ago","More than a week ago"],
+    askSeverity:"How serious is the problem?",
+    sevMild:"😐 Mild\n(A little discomfort)",sevModerate:"😟 Moderate\n(Affecting daily life)",
+    sevSevere:"😰 Severe\n(Need doctor ASAP)",sevUnsure:"🤔 Not sure",
+    askHospital:"Did you go to a hospital or doctor?",
+    hospitalOpts:["Yes","No","Going soon"],
+    askMore:"Anything else to add? (or type 'no' to finish)",
+    thankYou:"✅ Thank you! Your report has been submitted.\n\nA healthcare worker may contact you for follow-up.\n\nStay safe! 💚",
+    reportTitle:"📋 Report Summary",
+    refNum:"Reference No.",medLabel:"Medicine",sideLabel:"Side effect",
+    whenLabel:"When",sevLabel:"Severity",hospLabel:"Hospital",
+    restart:"Report another",
+    helpline:"🆘 Emergency? Call 112 or go to nearest hospital immediately.",
+    ph:{medicine:"Type medicine name...",sideEffect:"Describe what you felt...",more:"Extra details or type 'no'..."}
+  },
+  hi:{
+    welcome:"👋 नमस्ते *{name}*! मैं आपका MedSafe सहायक हूँ।\n\nमैं दवाओं के दुष्प्रभाव रिपोर्ट करने में मदद करता हूँ।\n\nआपकी जानकारी गोपनीय रहेगी। 🔒",
+    askMedicine:"आपने कौन सी दवा ली थी?",
+    askSideEffect:"आपको क्या तकलीफ हुई?",
+    askWhen:"यह तकलीफ कब शुरू हुई?",
+    whenOpts:["आज","कल","2-3 दिन पहले","एक हफ्ते से ज़्यादा"],
+    askSeverity:"तकलीफ कितनी गंभीर है?",
+    sevMild:"😐 हल्की\n(थोड़ी तकलीफ)",sevModerate:"😟 मध्यम\n(दैनिक जीवन प्रभावित)",
+    sevSevere:"😰 गंभीर\n(तुरंत डॉक्टर)",sevUnsure:"🤔 पक्का नहीं",
+    askHospital:"क्या आप डॉक्टर के पास गए?",
+    hospitalOpts:["हाँ","नहीं","जाने वाला/वाली हूँ"],
+    askMore:"कुछ और जोड़ना है? (या 'नहीं' लिखें)",
+    thankYou:"✅ धन्यवाद! आपकी रिपोर्ट सबमिट हो गई।\n\nस्वास्थ्यकर्मी आपसे संपर्क कर सकते हैं।\n\nस्वस्थ रहें! 💚",
+    reportTitle:"📋 रिपोर्ट सारांश",
+    refNum:"संदर्भ नं.",medLabel:"दवा",sideLabel:"तकलीफ",
+    whenLabel:"कब",sevLabel:"गंभीरता",hospLabel:"अस्पताल",
+    restart:"नई रिपोर्ट",
+    helpline:"🆘 आपातकाल में 112 पर कॉल करें।",
+    ph:{medicine:"दवा का नाम लिखें...",sideEffect:"क्या हुआ बताएं...",more:"जानकारी या 'नहीं' लिखें..."}
+  },
+  mr:{
+    welcome:"👋 नमस्कार *{name}*! मी तुमचा MedSafe सहाय्यक आहे।\n\nमी औषधांच्या दुष्परिणामांची नोंद करण्यास मदत करतो।\n\nतुमची माहिती गोपनीय राहील। 🔒",
+    askMedicine:"तुम्ही कोणतं औषध घेतलं?",
+    askSideEffect:"तुम्हाला काय त्रास झाला?",
+    askWhen:"हा त्रास केव्हा सुरू झाला?",
+    whenOpts:["आज","काल","2-3 दिवसांपूर्वी","एका आठवड्यापूर्वी"],
+    askSeverity:"त्रास किती गंभीर आहे?",
+    sevMild:"😐 सौम्य\n(थोडा त्रास)",sevModerate:"😟 मध्यम\n(जीवनावर परिणाम)",
+    sevSevere:"😰 गंभीर\n(लगेच डॉक्टर)",sevUnsure:"🤔 माहीत नाही",
+    askHospital:"तुम्ही रुग्णालयात गेलात का?",
+    hospitalOpts:["हो","नाही","लवकरच जाणार"],
+    askMore:"आणखी काही सांगायचे आहे? ('नाही' लिहा)",
+    thankYou:"✅ धन्यवाद! तुमचा अहवाल सादर झाला.\n\nआरोग्य कर्मचारी संपर्क साधतील.\n\nनिरोगी राहा! 💚",
+    reportTitle:"📋 अहवाल सारांश",
+    refNum:"संदर्भ क्र.",medLabel:"औषध",sideLabel:"त्रास",
+    whenLabel:"केव्हा",sevLabel:"गंभीरता",hospLabel:"रुग्णालय",
+    restart:"नवीन अहवाल",
+    helpline:"🆘 आणीबाणीत 112 वर कॉल करा.",
+    ph:{medicine:"औषधाचे नाव लिहा...",sideEffect:"काय झालं सांगा...",more:"अधिक माहिती किंवा 'नाही' लिहा..."}
+  }
+};
+
+// ── STATE ──
+let lang='en', currentUser=null, currentConvId=null, awaitingText=null, report={};
+const PASS='medsafe123';
+
+function t(k){return(T[lang][k]||T.en[k]||'')}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+function fmt(s){return esc(s).replace(/\*(.*?)\*/g,'<strong>$1</strong>')}
+function now(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function genId(){return 'conv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)}
+function genRef(){return 'MED-'+Date.now().toString(36).toUpperCase().slice(-6)}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,90)+'px'}
+
+// ── STORAGE ──
+function loadData(){try{return JSON.parse(localStorage.getItem('medsafe_data')||'{}')}catch{return{}}}
+function saveData(d){localStorage.setItem('medsafe_data',JSON.stringify(d))}
+function getUser(){return loadData()}
+function saveUser(u){saveData(u)}
+
+// ── AUTH ──
+function doLogin(){
+  const name=document.getElementById('si-name').value.trim();
+  const pass=document.getElementById('si-pass').value;
+  const err=document.getElementById('err-msg');
+  if(!name){err.textContent='Please enter your name.';err.classList.add('show');return}
+  if(pass!==PASS){err.textContent='Incorrect password. Try: medsafe123';err.classList.add('show');return}
+  err.classList.remove('show');
+  const data=loadData();
+  if(!data.users) data.users={};
+  const key=name.toLowerCase().replace(/\s+/g,'_');
+  if(!data.users[key]) data.users[key]={name,conversations:[]};
+  data.users[key].name=name;
+  saveData(data);
+  currentUser=key;
+  enterHome(name);
+}
+
+function doGuest(){
+  currentUser='guest';
+  const data=loadData();
+  if(!data.users) data.users={};
+  if(!data.users.guest) data.users.guest={name:'Guest',conversations:[]};
+  saveData(data);
+  enterHome('Guest');
+}
+
+function doSignOut(){
+  currentUser=null; currentConvId=null;
+  showScreen('screen-signin');
+  document.getElementById('si-name').value='';
+  document.getElementById('si-pass').value='';
+}
+
+// ── HOME ──
+function enterHome(name){
+  showScreen('screen-home');
+  document.getElementById('user-name-label').textContent=name;
+  document.getElementById('user-avatar').textContent=name[0].toUpperCase();
+  showEmptyState();
+  renderConvList();
+  // auto-close sidebar on mobile
+  if(window.innerWidth<500) closeSidebar();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showEmptyState(){
+  document.getElementById('empty-state').style.display='flex';
+  document.getElementById('chat-area').style.display='none';
+  document.getElementById('input-area').style.display='none';
+  document.getElementById('topbar-title').textContent='MedSafe Assistant';
+  currentConvId=null;
+}
+
+function showChatArea(){
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('chat-area').style.display='flex';
+  document.getElementById('input-area').style.display='flex';
+}
+
+// ── SIDEBAR ──
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sidebar-overlay');
+  if(sb.classList.contains('hidden')){sb.classList.remove('hidden');ov.classList.add('show')}
+  else{sb.classList.add('hidden');ov.classList.remove('show')}
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.add('hidden');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+}
+// On desktop, keep sidebar visible; on mobile, hide by default
+function initSidebar(){
+  if(window.innerWidth<500) document.getElementById('sidebar').classList.add('hidden');
+}
+
+// ── CONVERSATIONS ──
+function getUserData(){
+  const d=loadData();
+  return d.users&&d.users[currentUser]?d.users[currentUser]:{name:'User',conversations:[]};
+}
+function saveConv(conv){
+  const d=loadData();
+  if(!d.users||!d.users[currentUser]) return;
+  const u=d.users[currentUser];
+  const idx=u.conversations.findIndex(c=>c.id===conv.id);
+  if(idx>=0) u.conversations[idx]=conv; else u.conversations.unshift(conv);
+  saveData(d);
+}
+function deleteConv(id){
+  const d=loadData();
+  if(!d.users||!d.users[currentUser]) return;
+  d.users[currentUser].conversations=d.users[currentUser].conversations.filter(c=>c.id!==id);
+  saveData(d);
+  renderConvList();
+  if(currentConvId===id) showEmptyState();
+}
+
+function renderConvList(){
+  const ud=getUserData();
+  const list=document.getElementById('conv-list');
+  list.innerHTML='';
+  if(!ud.conversations||!ud.conversations.length){
+    list.innerHTML='<div style="padding:16px;font-size:12px;color:#444;text-align:center">No reports yet.<br>Start a new report above.</div>';
+    return;
+  }
+  ud.conversations.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='conv-item'+(c.id===currentConvId?' active-conv':'');
+    div.innerHTML=`<div class="conv-icon">💊</div>
+      <div class="conv-info">
+        <div class="conv-title">${esc(c.title||'Adverse Event Report')}</div>
+        <div class="conv-date">${c.date||''}</div>
+      </div>
+      <span class="conv-del" title="Delete" onclick="event.stopPropagation();deleteConv('${c.id}')"><i class="ti ti-trash"></i></span>`;
+    div.onclick=()=>loadConv(c.id);
+    list.appendChild(div);
+  });
+}
+
+function loadConv(id){
+  const ud=getUserData();
+  const conv=ud.conversations.find(c=>c.id===id);
+  if(!conv) return;
+  currentConvId=id;
+  showChatArea();
+  document.getElementById('topbar-title').textContent=conv.title||'Report';
+  const ca=document.getElementById('chat-area');
+  ca.innerHTML='';
+  (conv.messages||[]).forEach(m=>{
+    const div=document.createElement('div');
+    div.className='msg '+m.type;
+    div.innerHTML=`<div class="bubble">${m.html}</div><div class="meta">${m.time||''}${m.type==='user'?' ✓✓':''}</div>`;
+    ca.appendChild(div);
+  });
+  ca.scrollTop=ca.scrollHeight;
+  disableInput();
+  renderConvList();
+  if(window.innerWidth<500) closeSidebar();
+}
+
+// ── CHAT ENGINE ──
+function newChat(){
+  currentConvId=genId();
+  report={};
+  awaitingText=null;
+  showChatArea();
+  document.getElementById('chat-area').innerHTML='';
+  disableInput();
+  renderConvList();
+  if(window.innerWidth<500) closeSidebar();
+  runFlow();
+}
+
+function addMsgToDOM(type, html){
+  const ca=document.getElementById('chat-area');
+  const div=document.createElement('div');
+  div.className='msg '+type;
+  div.innerHTML=`<div class="bubble">${html}</div><div class="meta">${now()}${type==='user'?' ✓✓':''}</div>`;
+  ca.appendChild(div);
+  ca.scrollTop=ca.scrollHeight;
+  return div;
+}
+
+function persistMsg(type, html){
+  const ud=getUserData();
+  const d=loadData();
+  let conv=ud.conversations.find(c=>c.id===currentConvId);
+  if(!conv){
+    conv={id:currentConvId,title:'Adverse Event Report',date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),messages:[]};
+    if(d.users&&d.users[currentUser]) d.users[currentUser].conversations.unshift(conv);
+    saveData(d);
+  }
+  conv.messages=conv.messages||[];
+  conv.messages.push({type,html,time:now()});
+  // update title from medicine if available
+  if(report.medicine&&conv.title==='Adverse Event Report'){
+    conv.title=report.medicine+' – Side Effect';
+    document.getElementById('topbar-title').textContent=conv.title;
+  }
+  saveConv(conv);
+  renderConvList();
+}
+
+function botSay(html,delay=600){
+  return new Promise(resolve=>{
+    showTyping();
+    setTimeout(()=>{
+      removeTyping();
+      addMsgToDOM('bot',html);
+      persistMsg('bot',html);
+      resolve();
+    },delay);
+  });
+}
+
+function showTyping(){
+  const ca=document.getElementById('chat-area');
+  const d=document.createElement('div');
+  d.className='msg bot';d.id='typing-ind';
+  d.innerHTML='<div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  ca.appendChild(d);ca.scrollTop=ca.scrollHeight;
+}
+function removeTyping(){const t=document.getElementById('typing-ind');if(t)t.remove()}
+
+function addBotOptions(opts,onSel){
+  const ca=document.getElementById('chat-area');
+  const wrap=document.createElement('div');
+  wrap.className='msg bot';
+  wrap.innerHTML='<div class="options">'+opts.map((o,i)=>`<button class="opt-btn" data-i="${i}">${esc(o)}</button>`).join('')+'</div>';
+  wrap.querySelectorAll('.opt-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      wrap.querySelectorAll('.opt-btn').forEach(b=>b.classList.add('disabled'));
+      btn.classList.add('selected');
+      const val=opts[+btn.dataset.i];
+      addMsgToDOM('user',esc(val));persistMsg('user',esc(val));
+      // persist options state
+      persistMsg('bot',wrap.innerHTML);
+      setTimeout(()=>onSel(val),300);
+    };
+  });
+  ca.appendChild(wrap);ca.scrollTop=ca.scrollHeight;
+}
+
+function addSevBtns(onSel){
+  const ca=document.getElementById('chat-area');
+  const sevs=[
+    {cls:'sev-mild',label:t('sevMild')},{cls:'sev-moderate',label:t('sevModerate')},
+    {cls:'sev-severe',label:t('sevSevere')},{cls:'sev-unsure',label:t('sevUnsure')}
+  ];
+  const wrap=document.createElement('div');
+  wrap.className='msg bot';
+  wrap.innerHTML='<div class="severity-grid">'+sevs.map((s,i)=>`<button class="sev-btn ${s.cls}" data-i="${i}">${s.label.replace(/\n/g,'<br>')}</button>`).join('')+'</div>';
+  wrap.querySelectorAll('.sev-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      wrap.querySelectorAll('.sev-btn').forEach(b=>{b.style.opacity='0.35';b.onclick=null});
+      btn.style.opacity='1';
+      const label=sevs[+btn.dataset.i].label.split('\n')[0];
+      addMsgToDOM('user',esc(label));persistMsg('user',esc(label));
+      setTimeout(()=>onSel(label),300);
+    };
+  });
+  ca.appendChild(wrap);ca.scrollTop=ca.scrollHeight;
+}
+
+function enableInput(ph){
+  const inp=document.getElementById('text-input');
+  inp.disabled=false;inp.placeholder=ph||'Type here...';
+  document.getElementById('send-btn').disabled=false;
+  inp.focus();
+}
+function disableInput(){
+  document.getElementById('text-input').disabled=true;
+  document.getElementById('send-btn').disabled=true;
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleTextSend()}}
+
+function handleTextSend(){
+  const inp=document.getElementById('text-input');
+  const val=inp.value.trim();
+  if(!val||!awaitingText) return;
+  inp.value='';inp.style.height='auto';
+  disableInput();
+  addMsgToDOM('user',esc(val));persistMsg('user',esc(val));
+  const cb=awaitingText;awaitingText=null;
+  setTimeout(()=>cb(val),300);
+}
+
+function askText(ph){
+  enableInput(ph);
+  return new Promise(r=>{awaitingText=r});
+}
+
+function setLang(l,btn){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function runFlow(){
+  const ud=getUserData();
+  const name=ud.name||'Friend';
+  await botSay(fmt(t('welcome').replace('{name}',name)),800);
+  await botSay(fmt(t('askMedicine')),600);
+  report.medicine=await askText(t('ph').medicine);
+  // update conv title early
+  const d2=loadData();
+  const conv2=d2.users&&d2.users[currentUser]&&d2.users[currentUser].conversations.find(c=>c.id===currentConvId);
+  if(conv2){conv2.title=report.medicine+' – Side Effect';saveData(d2);renderConvList();document.getElementById('topbar-title').textContent=conv2.title}
+  await botSay(fmt(t('askSideEffect')),600);
+  report.sideEffect=await askText(t('ph').sideEffect);
+  await botSay(fmt(t('askWhen')),600);
+  report.when=await new Promise(r=>addBotOptions(t('whenOpts'),r));
+  await botSay(fmt(t('askSeverity')),600);
+  report.severity=await new Promise(r=>addSevBtns(r));
+  await botSay(fmt(t('askHospital')),600);
+  report.hospital=await new Promise(r=>addBotOptions(t('hospitalOpts'),r));
+  await botSay(fmt(t('askMore')),600);
+  const more=await askText(t('ph').more);
+  if(more&&!['no','नहीं','नाही'].includes(more.toLowerCase())) report.extra=more;
+  disableInput();
+  await botSay(fmt(t('thankYou')),800);
+
+  // Report card
+  const ref=genRef();
+  const L=T[lang];
+  const card=`<div class="report-card">
+    <div class="rc-title">${L.reportTitle}</div>
+    <div class="rc-row"><span class="rc-label">${L.medLabel}:</span><span class="rc-value">${esc(report.medicine)}</span></div>
+    <div class="rc-row"><span class="rc-label">${L.sideLabel}:</span><span class="rc-value">${esc(report.sideEffect)}</span></div>
+    <div class="rc-row"><span class="rc-label">${L.whenLabel}:</span><span class="rc-value">${esc(report.when)}</span></div>
+    <div class="rc-row"><span class="rc-label">${L.sevLabel}:</span><span class="rc-value">${esc(report.severity)}</span></div>
+    <div class="rc-row"><span class="rc-label">${L.hospLabel}:</span><span class="rc-value">${esc(report.hospital)}</span></div>
+    ${report.extra?`<div class="rc-row"><span class="rc-label">Note:</span><span class="rc-value">${esc(report.extra)}</span></div>`:''}
+    <div class="ref-badge">${L.refNum}: ${ref}</div>
+  </div>
+  <div class="helpline-note">${esc(L.helpline)}</div>`;
+  await botSay(card,900);
+
+  // Restart button
+  const ca=document.getElementById('chat-area');
+  const div=document.createElement('div');
+  div.className='msg bot';
+  div.innerHTML=`<div><button class="opt-btn restart-btn" onclick="newChat()">+ ${esc(t('restart'))}</button></div>`;
+  ca.appendChild(div);ca.scrollTop=ca.scrollHeight;
+}
+
+// ── INIT ──
+initSidebar();
+window.addEventListener('resize',initSidebar);
+</script>
+</body>
+</html>
