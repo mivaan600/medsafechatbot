@@ -182,11 +182,16 @@ def webhook():
     data = request.form.to_dict()
     if not data:
         data = request.get_json(force=True) or {}
-    # Gupshup wraps message in 'payload' JSON field
-    try:       
+   
 
+# Gupshup wraps message in 'payload' JSON field
+    try:
+        payload = json.loads(data.get("payload", "{}"))
+        phone = payload.get("sender", {}).get("phone", "")
+        text = (payload.get("payload", {}).get("text") or "").strip()
     except Exception:
-        return jsonify({"status": "parse error"}), 400
+        phone = ""
+        text = ""
 
     if not phone or not text:
         return jsonify({"status": "ignored"}), 200
