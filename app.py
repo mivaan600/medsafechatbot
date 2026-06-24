@@ -172,10 +172,16 @@ def webhook():
 
     # Gupshup wraps message in 'payload' JSON field
     try:
+       
+           phone = data.get("mobile", "") or data.get("sender", "")
+text = data.get("message", "") or data.get("text", "")
+if not text:
+    try:
         payload = json.loads(data.get("payload", "{}"))
-        phone   = payload.get("sender", {}).get("phone", "")
-        text    = (payload.get("payload", {}).get("text") or "").strip()
-    except Exception:
+        phone = payload.get("sender", {}).get("phone", phone)
+        text = (payload.get("payload", {}).get("text") or "").strip()
+    except:
+        pass    except Exception:
         return jsonify({"status": "parse error"}), 400
 
     if not phone or not text:
