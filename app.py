@@ -166,22 +166,26 @@ def send_whatsapp(to, message):
         print(f"Send error: {e}")
 
 # ── Webhook endpoint ──
+VERIFY_TOKEN = "medsafe_verify_123"
+
+@app.route("/webhook", methods=["GET"])
+def verify_webhook():
+    mode = request.args.get("hub.mode")
+    token = request.args.get("hub.verify_token")
+    challenge = request.args.get("hub.challenge")
+    if mode == "subscribe" and token == VERIFY_TOKEN:
+        return challenge, 200
+    return "Verification failed", 403
+
 @app.route("/webhook", methods=["POST"])
 def webhook():
     data = request.form.to_dict()
-
+    if not data:
+        data = request.get_json(force=True) or {}
     # Gupshup wraps message in 'payload' JSON field
-    try:
-       
-           phone = data.get("mobile", "") or data.get("sender", "")
-text = data.get("message", "") or data.get("text", "")
-if not text:
-    try:
-        payload = json.loads(data.get("payload", "{}"))
-        phone = payload.get("sender", {}).get("phone", phone)
-        text = (payload.get("payload", {}).get("text") or "").strip()
-    except:
-        pass    except Exception:
+    try:       
+
+    except Exception:
         return jsonify({"status": "parse error"}), 400
 
     if not phone or not text:
